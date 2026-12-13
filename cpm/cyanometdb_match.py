@@ -190,7 +190,10 @@ def _excel_engine() -> str:
         return "openpyxl"
 
 
-def build_unknowns_sheet(matches: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+def build_unknowns_sheet(
+    matches: pd.DataFrame,
+    min_diagnostic_ions: int = 2,
+) -> tuple[pd.DataFrame, list[str]]:
     """
     Build a table of unknown rows:
     - no Compound identifier
@@ -210,8 +213,9 @@ def build_unknowns_sheet(matches: pd.DataFrame) -> tuple[pd.DataFrame, list[str]
 
     no_database_hits[bool_cols] = no_database_hits[bool_cols].fillna(False).astype(bool)
     no_database_hits["n_diagnostic"] = no_database_hits[bool_cols].sum(axis=1)
-    no_database_hits = no_database_hits.loc[no_database_hits["n_diagnostic"] >= 2].copy()
-
+    no_database_hits = no_database_hits.loc[
+        no_database_hits["n_diagnostic"] >= min_diagnostic_ions
+    ].copy()
     if no_database_hits.empty:
         return pd.DataFrame(), bool_cols
 
@@ -419,7 +423,10 @@ def plot_matched_tiles(
 # --------------------
 # Matched subset helpers
 # --------------------
-def build_matches_2_or_more_frag_sheet(matched_only: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+def build_matches_2_or_more_frag_sheet(
+    matched_only: pd.DataFrame,
+    min_diagnostic_ions: int = 2,
+) -> tuple[pd.DataFrame, list[str]]:
     """
     Build a table of matched compounds with >=2 diagnostic has_* flags.
     """
@@ -440,7 +447,7 @@ def build_matches_2_or_more_frag_sheet(matched_only: pd.DataFrame) -> tuple[pd.D
     df["n_diagnostic"] = df[bool_cols].sum(axis=1)
 
     matched_2_or_more_frag = (
-        df.loc[df["n_diagnostic"] >= 2]     #edit this if you want more matched fragments. Note: different collision energies will results in different number of fragmentations. Use higher collision energy if you are increasing fragments. 
+        df.loc[df["n_diagnostic"] >= min_diagnostic_ions]
         .sort_values(["n_diagnostic", "merged_precmz"], ascending=[False, True])
         .copy()
     )
@@ -457,6 +464,7 @@ def write_outputs(
     ts: str | None = None,
     write_excel: bool = True,
     make_heatmap: bool = True,
+    min_diagnostic_ions: int = 2,
 ):
     """
     Write outputs into a timestamped directory.
@@ -470,8 +478,15 @@ def write_outputs(
 
     paths = {}
 
-    unknowns, bool_cols = build_unknowns_sheet(matches)
-    matched_2_or_more_frag, _ = build_matches_2_or_more_frag_sheet(matched_only)
+    unknowns, bool_cols = build_unknowns_sheet(
+        matches,
+        min_diagnostic_ions=min_diagnostic_ions,
+    )
+
+    matched_2_or_more_frag, _ = build_matches_2_or_more_frag_sheet(
+        matched_only,
+        min_diagnostic_ions=min_diagnostic_ions,
+    )
 
     # Write all 3 CSV outputs to mirror the Excel tabs
     csv_path = os.path.join(out_dir_ts, f"cyanometdb_matches_{ts}.csv")
@@ -479,24 +494,24 @@ def write_outputs(
     print(f"Saved matches CSV: {os.path.abspath(csv_path)} (rows: {len(matched_only)})")
     paths["matches_csv"] = csv_path
 
-    matched_2_or_more_frag_csv = os.path.join(out_dir_ts, f"cyanometdb_matches_2_or_more_frag_diag_{ts}.csv")
+    matched_2_or_more_frag_csv = os.path.join(out_dir_ts, f"cyanometdb_matches_{min_diagnostic_ions}_or_more_frag_diag_{ts}.csv")
     if not matched_2_or_more_frag.empty:
         matched_2_or_more_frag.to_csv(matched_2_or_more_frag_csv, index=False)
     else:
-        pd.DataFrame({"note": ["no matched compounds with >=2 diagnostic ions"]}).to_csv(
+        pd.DataFrame({"note": [f"no matched compounds with >={min_diagnostic_ions} diagnostic ions"]}).to_csv(
             matched_2_or_more_frag_csv, index=False
         )
-    print(f"Saved matches >=2 diagnostic CSV: {os.path.abspath(matched_2_or_more_frag_csv)} (rows: {len(matched_2_or_more_frag)})")
+    print(f"Saved matches >={min_diagnostic_ions} diagnostic CSV: {os.path.abspath(matched_2_or_more_frag_csv)} (rows: {len(matched_2_or_more_frag)})")
     paths["matches_2_or_more_frag_csv"] = matched_2_or_more_frag_csv
 
-    unknowns_csv = os.path.join(out_dir_ts, f"cyanometdb_unknowns_2_or_more_frag_diag_{ts}.csv")
+    unknowns_csv = os.path.join(out_dir_ts, f"cyanometdb_unknowns_{min_diagnostic_ions}_or_more_frag_diag_{ts}.csv")
     if not unknowns.empty:
         unknowns.to_csv(unknowns_csv, index=False)
     else:
-        pd.DataFrame({"note": ["no unknowns with >=2 diagnostic ions"]}).to_csv(
+        pd.DataFrame({"note": [f"no unknowns with >={min_diagnostic_ions} diagnostic ions"]}).to_csv(
             unknowns_csv, index=False
         )
-    print(f"Saved unknowns >=2 diagnostic CSV: {os.path.abspath(unknowns_csv)} (rows: {len(unknowns)})")
+    print(f"Saved unknowns >={min_diagnostic_ions} diagnostic CSV: {os.path.abspath(unknowns_csv)} (rows: {len(unknowns)})")
     paths["unknowns_csv"] = unknowns_csv
 
     if write_excel:
@@ -505,16 +520,16 @@ def write_outputs(
         with pd.ExcelWriter(excel_path, engine=engine) as xw:
             matched_only.to_excel(xw, index=False, sheet_name="matches")
             if not matched_2_or_more_frag.empty:
-                matched_2_or_more_frag.to_excel(xw, index=False, sheet_name="matches_>=2diag")
+                matched_2_or_more_frag.to_excel(xw, index=False, sheet_name=f"matches_>={min_diagnostic_ions}diag")
             else:
-                pd.DataFrame({"note": ["no matched compounds with >=2 diagnostic ions"]}).to_excel(
-                    xw, index=False, sheet_name="matches_>=2diag"
+                pd.DataFrame({"note": [f"no matched compounds with >={min_diagnostic_ions} diagnostic ions"]}).to_excel(
+                    xw, index=False, sheet_name=f"matches_>={min_diagnostic_ions}diag"
                 )
             if not unknowns.empty:
-                unknowns.to_excel(xw, index=False, sheet_name="unknowns_>=2diag")
+                unknowns.to_excel(xw, index=False, sheet_name=f"unknowns_>={min_diagnostic_ions}diag")
             else:
-                pd.DataFrame({"note": ["no unknowns with >=2 diagnostic ions"]}).to_excel(
-                    xw, index=False, sheet_name="unknowns_>=2diag"
+                pd.DataFrame({"note": [f"no unknowns with >={min_diagnostic_ions} diagnostic ions"]}).to_excel(
+                    xw, index=False, sheet_name=f"unknowns_>={min_diagnostic_ions}diag"
                 )
         print(f"Excel written: {os.path.abspath(excel_path)}")
         paths["excel"] = excel_path
@@ -532,7 +547,7 @@ def write_outputs(
                     linecolor="white",
                     ax=ax,
                 )
-                ax.set_title("Unknown Features (≥2 diagnostic ions, per-file detail)", fontsize=14)
+                ax.set_title("Unknown Features (≥{min_diagnostic_ions} diagnostic ions, per-file detail)", fontsize=14)
                 ax.set_xlabel("Diagnostic Fragments")
                 ax.set_ylabel("Unknown Precursor m/z (pattern, file)")
                 plt.xticks(rotation=45, ha="right")

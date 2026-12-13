@@ -371,6 +371,10 @@ def run_class_pipeline(
     do_blank_filter: bool,
     do_batch_correct: bool,
     tol_da: float,
+    merge_tol_mz: float = 0.01,
+    merge_tol_rt: float = 0.2,
+    min_diagnostic_ions: int = 2,
+    fragment_tol_mz: float | None = None,
 ):
     cfg_class = CLASS_CONFIGS[class_tag]
 
@@ -411,13 +415,25 @@ def run_class_pipeline(
     # ------------------------------------------------------------
     # 1) MassQL MS2 diagnostic ion search
     # ------------------------------------------------------------
+    effective_fragment_tol = (
+        tol if fragment_tol_mz is None else fragment_tol_mz
+    )
+
+    print(f"[PARAM] MS1 tolerance: {tol}")
+    print(f"[PARAM] Fragment tolerance: {effective_fragment_tol}")
+    print(f"[PARAM] Precursor merge tolerance: {merge_tol_mz}")
+    print(f"[PARAM] RT merge tolerance: {merge_tol_rt}")
+    print(f"[PARAM] Minimum diagnostic ions: {min_diagnostic_ions}")
+    print(f"[PARAM] CyanoMetDB tolerance: {tol_da}")
+
     ind_hits = mu.run_across_files_individual(
         files,
         IONS,
-        tol_mz=tol,
+        tol_mz=effective_fragment_tol,
         polarity=polarity,
         rt_window=rt_window,
     )
+
 
     ind_hits_l = ADD_LABELS_FN(ind_hits, ION_TO_LABEL, label_col=LABEL_COL)
 
@@ -470,8 +486,12 @@ def run_class_pipeline(
     # ------------------------------------------------------------
     # 3) Build merged precursor summary
     # ------------------------------------------------------------
-    indiv_summary = make_summary_ind(ind_hits_l, ion_to_label=ION_TO_LABEL)
-
+    indiv_summary = make_summary_ind(
+        ind_hits_l,
+        ion_to_label=ION_TO_LABEL,
+        merge_tol_mz=merge_tol_mz,
+        merge_tol_rt=merge_tol_rt,
+    )
     # ------------------------------------------------------------
     # 4) Load MS1 points
     # ------------------------------------------------------------
@@ -795,7 +815,11 @@ def run_class_pipeline(
         # Match on merged summary (keeps has_* columns needed for unknowns)
         ms1_df_for_match = read_any_table(str(merged_summary_file))
         ms1_sel = select_ms1_columns(ms1_df_for_match)
-        matches = match_ms1_to_lib(ms1_sel, lib_df, tol_da=tol_da)
+        matches = match_ms1_to_lib(
+            ms1_sel,
+            lib_df,
+            tol_da=tol_da,
+        )
 
         # Save RAW matches (before CLEAN filtering)
         ts_raw = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -804,6 +828,7 @@ def run_class_pipeline(
             matches[matches["Compound identifier"].notna()],
             out_dir=str(match_dir),
             ts=f"{ts_raw}_RAW",
+            min_diagnostic_ions=min_diagnostic_ions,
         )
 
         print("[INFO] Saved RAW CyanoMetDB matches.")
@@ -861,8 +886,8 @@ def run_class_pipeline(
             matched_only,
             out_dir=str(match_dir),
             ts=f"{ts2}_CLEAN",
+            min_diagnostic_ions=min_diagnostic_ions,
         )
-
         putative_novel_out = Path(out_dir_ts) / f"putative_novel_only_{ts2}_CLEAN.csv"
         putative_novel_only.to_csv(putative_novel_out, index=False)
         print(f"[DONE] Saved CLEAN putative novel features: {putative_novel_out}")
@@ -1172,6 +1197,13 @@ def main():
     parser.add_argument("--intensity-min", type=float, default=0.0)
     parser.add_argument("--assume-time-unit", default="min")
 
+    parser.add_argument("--merge-tol-mz", type=float, default=0.01)
+    parser.add_argument("--merge-tol-rt", type=float, default=0.2)
+
+    parser.add_argument("--min-diagnostic-ions", type=int, default=2)
+
+    parser.add_argument("--fragment-tol-mz", type=float, default=None)
+
     args = parser.parse_args()
 
     validate_class_labels()
@@ -1228,8 +1260,12 @@ def main():
             do_blank_filter=args.blank_filter,
             do_batch_correct=args.batch_correct,
             tol_da=args.tol_da,
+            merge_tol_mz=args.merge_tol_mz,
+            merge_tol_rt=args.merge_tol_rt,
+            min_diagnostic_ions=args.min_diagnostic_ions,
+            fragment_tol_mz=args.fragment_tol_mz,
         )
-
 
 if __name__ == "__main__":
     main()
+
