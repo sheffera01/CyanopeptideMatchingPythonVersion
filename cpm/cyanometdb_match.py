@@ -36,6 +36,7 @@ MS1_BASE_KEEP: Sequence[str] = (
     "cluster_id",
     "merged_precmz",
     "n_scans",
+    "charge",
     "scan_nunique",
     "scan_ids",
     "ms1_scan_ids",
@@ -167,7 +168,35 @@ def match_ms1_to_lib(
 
     for _, ms1_row in valid_ms1.iterrows():
         mz = ms1_row[ms1_mz_col]
-        hits = lib_df[np.abs(lib_df[lib_mz_col] - mz) <= tol_da]
+
+        charge = pd.to_numeric(
+            ms1_row["charge"],
+            errors="coerce"
+        )
+        # Assume +1 if the charge is unknown
+        if pd.isna(charge) or charge == 0:
+            charge = 1
+        # Exclude invalid charge states
+        if (
+            not np.isfinite(charge)
+            or charge < 1
+            or charge != int(charge)
+        ):
+            results.append({
+                **ms1_row.to_dict(),
+                "Compound identifier": np.nan
+            })
+            continue
+        # Convert to equivalent singly protonated mass
+        proton_mass = 1.007276466621
+        converted_mz = (
+            charge * mz
+            - (charge - 1) * proton_mass
+        )
+        # Match against CyanoMetDB [M+H]+
+        hits = lib_df[
+            np.abs(lib_df[lib_mz_col] - converted_mz) <= tol_da
+        ]
 
         if hits.empty:
             results.append({**ms1_row.to_dict(), "Compound identifier": np.nan})
