@@ -29,7 +29,6 @@ def plot_has_tilemap(summary_file, output_dir=None, ion_to_label=None):
     has_cols = [c for c in df.columns if c.startswith("has_")]
     if not has_cols:
         raise ValueError("No columns starting with 'has_' were found in the dataframe.")
-    print(f"Using has_* columns: {has_cols}")
 
     if "merged_precmz" not in df.columns:
         raise ValueError("Column 'merged_precmz' not found.")

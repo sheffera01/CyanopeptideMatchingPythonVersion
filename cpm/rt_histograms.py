@@ -2,65 +2,17 @@
 """
 rt_histograms.py
 
-Make per-file and merged RT histograms by diagnostic ion, save figures into a
-timestamped folder, and export an Excel with labeled ions.
-
-Requirements:
-    - pandas
-    - matplotlib
-    - numpy
-
-Usage:
-    python rt_histograms.py input.csv --out-dir plots --label-json ion_labels.json
-
-    Where input.csv should contain at least the columns:
-        - rt           (float; retention time in minutes)
-        - ion          (float or str; diagnostic ion)
-        - source_file  (str; path or name of the source file)
-        - (optional) precmz (float; precursor m/z)  # not used for plotting, but kept in Excel
-
-The optional --label-json should be a JSON file mapping numeric ion values to labels, 
-If omitted, ions will be formatted numerically to 4 decimals when a mapping isn't found.
+Save a combined retention-time histogram by diagnostic ion across all input files.
+Produces only RT_distribution_all_files_<timestamp>.png in the chosen directory.
 """
 from __future__ import annotations
 
-import argparse
-import json
 import os
 from datetime import datetime
 from typing import Dict, Any
 
-import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-
-
-def _load_labels(path: str | None) -> Dict[float, str]:
-    if not path:
-        return {}
-    with open(path, "r", encoding="utf-8") as f:
-        raw = json.load(f)
-    labels = {}
-    for k, v in raw.items():
-        try:
-            labels[float(k)] = str(v)
-        except Exception:
-            # ignore non-numeric keys
-            pass
-    return labels
-
-
-def _safe_basename(p: str) -> str:
-    base = os.path.splitext(os.path.basename(str(p)))[0]
-    # replace weird characters for filenames
-    return "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in base)
-
-
-def _make_output_folder(root: str) -> str:
-    ts_folder = datetime.now().strftime("%y-%m-%d_%H-%M-%S")
-    out_dir = os.path.join(root, f"rt_hist_{ts_folder}")
-    os.makedirs(out_dir, exist_ok=True)
-    return out_dir, ts_folder
 
 
 def _label_ion(x: Any, mapping: Dict[float, str]) -> str:
@@ -73,39 +25,10 @@ def _label_ion(x: Any, mapping: Dict[float, str]) -> str:
 
 
 def plot_rt_histograms(ind_hits_l: pd.DataFrame, labels: Dict[float, str], out_dir_root: str) -> str:
-    """Create per-file and merged RT histograms and save into a timestamped folder."""
-    out_dir, ts_folder = _make_output_folder(out_dir_root)
-
-    # add ion_label column for Excel and legends
-    ind_hits_l = ind_hits_l.copy()
-    ind_hits_l["ion_label"] = ind_hits_l["ion"].map(lambda x: _label_ion(x, labels))
-
-    # ---------------- Preview by file (printed) ----------------
-    grouped = ind_hits_l.groupby("source_file")
-    for f, sub in grouped:
-        print(f"\nPreview for file: {os.path.basename(str(f))}")
-        print(sub.head())
-
-    # Timestamp for filenames (matches requested format)
-    ts_file = ts_folder  # already "%y-%m-%d_%H-%M-%S"
-
-    # ---------------- Plot RT histograms per file ----------------
-    for f, sub in grouped:
-        plt.figure(figsize=(10, 6))
-        for ion, ion_sub in sub.groupby("ion"):
-            lbl = _label_ion(ion, labels)
-            plt.hist(ion_sub["rt"], bins=50, alpha=0.5, label=lbl)
-        plt.xlabel("Retention time (min)")
-        plt.ylabel("Count of scans")
-        plt.title(f"RT distributions by diagnostic ions of cyanopeptide\nFile: {os.path.basename(str(f))}")
-        plt.legend()
-        plt.tight_layout()
-
-        safe_name = _safe_basename(f)
-        out_fig = os.path.join(out_dir, f"RT_distribution_{safe_name}_{ts_file}.png")
-        plt.savefig(out_fig, dpi=300, bbox_inches="tight", facecolor="white")
-        print(f" Saved per-file figure: {os.path.abspath(out_fig)}")
-        plt.close()
+    """Save the combined RT histogram and return its output directory."""
+    out_dir = out_dir_root
+    os.makedirs(out_dir, exist_ok=True)
+    ts_file = datetime.now().strftime("%y-%m-%d_%H-%M-%S")
 
     # ---------------- Plot merged (all files) ----------------
     plt.figure(figsize=(10, 6))
@@ -123,33 +46,4 @@ def plot_rt_histograms(ind_hits_l: pd.DataFrame, labels: Dict[float, str], out_d
     print(f" Saved merged figure: {os.path.abspath(out_fig_merged)}")
     plt.close()
 
-    # ---------------- Save Excel ----------------
-    excel_name = f"rt_distribution_scan_precmz_i_labeled_ions_{ts_file}.xlsx"
-    excel_path = os.path.join(out_dir, excel_name)
-
-    # Pick Excel engine safely (xlsxwriter preferred)
-    try:
-        import xlsxwriter  # noqa: F401
-        engine = "xlsxwriter"
-    except ImportError:
-        print("xlsxwriter not installed — falling back to openpyxl.")
-        engine = "openpyxl"
-
-    with pd.ExcelWriter(excel_path, engine=engine) as xw:
-        ind_hits_l.to_excel(xw, index=False, sheet_name="ind_hits_labeled")
-        # optional: add a quick pivot of counts by file/ion
-        pivot = (
-            ind_hits_l.assign(count=1)
-            .pivot_table(index="source_file", columns="ion_label", values="count", aggfunc="sum", fill_value=0)
-        )
-        pivot.to_excel(xw, sheet_name="counts_by_file_ion")
-
-    print(f"Saved Excel: {os.path.abspath(excel_path)}")
-
-
     return out_dir
-
-
-
-    print(f" Loaded {len(ind_hits_l)} individual hits")
-    return ind_hits_l

@@ -393,12 +393,12 @@ def pool_auc_back_to_matches(perfile_with_auc: pd.DataFrame) -> pd.DataFrame:
     You can adjust the group keys depending on what uniquely identifies a match.
     """
     # reasonable default keys for your matches table:
-    keys = ["merged_precmz", "rt_min", "rt_median", "rt_max", "scan_ids", "ms1_scan_ids", "files"]
+    keys = ["merged_precmz", "charge", "rt_min", "rt_median", "rt_max", "scan_ids", "ms1_scan_ids", "files"]
     keys = [k for k in keys if k in perfile_with_auc.columns]
 
     pooled = (
         perfile_with_auc
-        .groupby(keys, as_index=False)["ms1_auc"]
+        .groupby(keys, as_index=False, dropna=False)["ms1_auc"]
         .sum()
         .rename(columns={"ms1_auc": "ms1_auc_sum_across_files"})
     )
