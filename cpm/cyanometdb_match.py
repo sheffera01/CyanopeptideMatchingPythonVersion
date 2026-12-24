@@ -576,7 +576,7 @@ def write_outputs(
                     linecolor="white",
                     ax=ax,
                 )
-                ax.set_title("Unknown Features (≥{min_diagnostic_ions} diagnostic ions, per-file detail)", fontsize=14)
+                ax.set_title(f"Unknown Features (≥{min_diagnostic_ions} diagnostic ions, per-file detail)", fontsize=14)
                 ax.set_xlabel("Diagnostic Fragments")
                 ax.set_ylabel("Unknown Precursor m/z (pattern, file)")
                 plt.xticks(rotation=45, ha="right")
