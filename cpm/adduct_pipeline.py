@@ -4,7 +4,7 @@
   - detect adducts (via af.detect_adducts)
   - color/draw graphs
   - save CSVs and PNGs with timestamped names (yy-mm-dd_HH-MM-SS)
-  - export cleaned edges to Excel 
+  - optionally export candidate edges and Excel summaries
 
 NOTE: This module purposely does NOT filter. Do any m/z or RT filtering in your notebook
 before calling these functions (pass a pre-filtered DataFrame).
@@ -172,13 +172,18 @@ def run_merged(
     ts: str | None = None,
     save_graph: bool = True,
     graph_title: str = "Adduct/neutral-loss links (merged)",
+    save_summary: bool = True,
+    save_best_edges_excel: bool = False,
+    save_all_connections: bool = False,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, nx.Graph]:
     """
     Build merged summary from df (already filtered upstream if desired),
     detect adducts, save CSVs + PNG, and return (summary_df, edges_df, graph).
 
     edges_df here = BEST edges (one per node pair), suitable for graph/summary.
-    All edges (including alternative adduct assignments) are written to a separate CSV.
+    Candidate edges can optionally be exported as CSV.
+    Best edges can optionally be exported as Excel.
+    Summary export is optional.
     """
     if df is None or df.empty:
         raise ValueError("run_merged: input DataFrame is empty.")
@@ -201,12 +206,13 @@ def run_merged(
 
     print("Merged:", G.number_of_nodes(), "nodes;", G.number_of_edges(), "edges")
 
-    # 3) Save merged summary CSV
-    merged_summary_csv = os.path.join(out_dir_ts, f"indiv_merged_summary_{ts}.csv")
-    summary.to_csv(merged_summary_csv, index=False)
-    print(f"Saved merged summary → {os.path.abspath(merged_summary_csv)}")
+    # 3) Export merged summary
+    if save_summary:
+        merged_summary_csv = os.path.join(out_dir_ts, f"indiv_merged_summary_{ts}.csv")
+        summary.to_csv(merged_summary_csv, index=False)
+        print(f"Saved merged summary → {os.path.abspath(merged_summary_csv)}")
 
-    # 4) Clean and save BEST edges (CSV + Excel)
+    # 4) Export best adduct assignments
     edges_df = _clean_edges_df(edges_best) if isinstance(edges_best, pd.DataFrame) else pd.DataFrame()
 
     if not edges_df.empty:
@@ -215,17 +221,18 @@ def run_merged(
         edges_df.to_csv(merged_edges_csv, index=False)
         print(f"Saved merged edges → {os.path.abspath(merged_edges_csv)}")
 
-        # Save Excel summary of best edges
-        excel_name = f"parent_adduct_summary_best_edges_{ts}.xlsx"
-        excel_path = os.path.join(out_dir_ts, excel_name)
-        _save_edges_excel(edges_df, excel_path)
+        # Optional Excel export
+        if save_best_edges_excel:
+            excel_name = f"parent_adduct_summary_best_edges_{ts}.xlsx"
+            excel_path = os.path.join(out_dir_ts, excel_name)
+            _save_edges_excel(edges_df, excel_path)
     else:
-        print("Note: 'edges_best' is not a non-empty DataFrame; skipping best-edges CSV/Excel save.")
+        print("Note: 'edges_best' is not a non-empty DataFrame; skipping best-edges export.")
 
-    # 4b) Save ALL adduct connections as a separate CSV
-    if isinstance(edges_all, pd.DataFrame) and not edges_all.empty:
+    # 4b) Export candidate adduct assignments
+    if save_all_connections and isinstance(edges_all, pd.DataFrame) and not edges_all.empty:
         edges_all_safe = edges_all.copy()
-    
+
         # Prevent Excel from treating +Na, +K, etc. as formulas
         if "delta_name" in edges_all_safe.columns:
             edges_all_safe["delta_name"] = edges_all_safe["delta_name"].apply(
@@ -235,13 +242,13 @@ def run_merged(
                     else x
                 )
             )
-    
+
         all_edges_csv = os.path.join(out_dir_ts, f"adduct_all_connections_{ts}.csv")
         edges_all_safe.to_csv(all_edges_csv, index=False)
         print(f"Saved ALL adduct connections → {os.path.abspath(all_edges_csv)}")
 
-    else:
-        print("No additional adduct connections to save (edges_all is empty or not a DataFrame).")
+    elif save_all_connections:
+        print("No candidate adduct connections to save (edges_all is empty or not a DataFrame).")
 
     # 5) Plot colored graph (PNG)
     png = os.path.join(out_dir_ts, f"adduct_graph_merged_{ts}.png") if save_graph else None
@@ -299,7 +306,7 @@ def run_per_file(
         print(f"Saved per-file summary → {os.path.abspath(out_sum_csv)}")
 
         # 3) Detect adducts
-        Gf, edges_f = af_module.detect_adducts(
+        Gf, edges_f, _ = af_module.detect_adducts(
             summary,
             mz_col=mz_col,
             charge_col=charge_col,

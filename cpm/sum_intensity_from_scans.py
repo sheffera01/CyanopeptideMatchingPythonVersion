@@ -76,7 +76,6 @@ def sum_intensities(summary_file, hits_file, output_dir=None):
     out.to_csv(outfile, index=False)
 
     print(f"\nSaved: {outfile}\n")
-    print(out[["merged_precmz", "n_scans", "scan_ids", "i_sum"]].head(10))
 
     return out, outfile
 

@@ -190,9 +190,6 @@ def apply_batch_correction_median_scaling(
     Median scaling across batches on intensity_col.
     Factors computed using non-blank files only if cfg.batch_use_nonblank_only=True.
     """
-    print("[DEBUG] entered apply_batch_correction_median_scaling")
-    print("[DEBUG] perfile_df columns:", perfile_df.columns.tolist())
-    print("[DEBUG] has batch?", "batch" in perfile_df.columns)
     if (not cfg.apply_batch_correction) or (metadata is None):
         return perfile_df
 
@@ -214,7 +211,6 @@ def apply_batch_correction_median_scaling(
 
     for col in [cfg.batch_col, cfg.blank_col]:
         if col in df.columns:
-            print(f"[DEBUG] dropping existing '{col}' before metadata merge")
             df = df.drop(columns=[col])
 
     df = df.merge(meta[[key, cfg.batch_col] + ([cfg.blank_col] if cfg.blank_col in meta.columns else [])],

@@ -40,7 +40,6 @@ from .qc_helpers import (
 )
 
 from .rt_histograms import plot_rt_histograms
-from .cyanopeptide_counts_plots import plot_indiv_counts
 from .rt_mz_plot import plot_precursor_rt
 from .plotting_ind_heatmap import plot_heatmaps
 from .indiv_combo_dot_plot import plot_indiv_scatter
@@ -92,9 +91,9 @@ ION_TO_LABEL = {
     140.1066: "AR Choi 140.1066",
     334.0838: "AR Cl-Hpla-Tyr-CO 334.0838",
     300.1232: "AR Hpla-Tyr-CO 300.1232",
-    284.1268: "AR Hlpa-Phe-CO 284.1268",
-    250.1440: "AR Hlpa-Leu-CO 250.1440",
-    221.1646: "AR Hlpa-Leu 221.1646",
+    284.1268: "AR Hpla-Phe-CO 284.1268",
+    250.1440: "AR Hpla-Leu-CO 250.1440",
+    221.1646: "AR Hpla-Leu 221.1646",
     281.1914: "AR Agma 281.1914",
     314.2199: "AR OH-Choi-Agma 314.2199",
 
@@ -374,6 +373,9 @@ def run_class_pipeline(
     merge_tol_rt: float = 0.2,
     min_diagnostic_ions: int = 2,
     fragment_tol_mz: float | None = None,
+    save_all_adduct_connections: bool = False,
+    save_cyanometdb_excel: bool = False,
+    save_raw_unknown_heatmap: bool = False,
 ):
     cfg_class = CLASS_CONFIGS[class_tag]
 
@@ -402,8 +404,6 @@ def run_class_pipeline(
         adduct_dir,
         match_dir,
         raw_plots_dir / "RT_histogram_plots",
-        raw_plots_dir / "plots_diagnostic_ion_counts",
-        raw_plots_dir / "Heatmap_Individual_ion_plots",
         raw_plots_dir / "Precursor_rt_plot",
     ]:
         d.mkdir(parents=True, exist_ok=True)
@@ -461,11 +461,6 @@ def run_class_pipeline(
         out_dir_root=str(raw_plots_dir / "RT_histogram_plots"),
     )
 
-    plot_indiv_counts(
-        ind_hits_l,
-        out_dir=str(raw_plots_dir / "plots_diagnostic_ion_counts"),
-    )
-
     plot_precursor_rt(
         ind_hits_l,
         ion_to_label=ION_TO_LABEL,
@@ -474,11 +469,14 @@ def run_class_pipeline(
         show=False,
     )
 
+    # Keep only the combined heatmap in raw_ms2_plots (no per-file folder).
     plot_heatmaps(
         ind_hits_l,
         ion_to_label=ION_TO_LABEL,
+        merged=True,
+        per_file=False,
         save=True,
-        out_dir=str(raw_plots_dir / "Heatmap_Individual_ion_plots"),
+        out_dir=str(raw_plots_dir),
         fmt="png",
     )
 
@@ -594,14 +592,8 @@ def run_class_pipeline(
             )
 
         if "batch" in perfile_clean.columns:
-            print("[DEBUG] dropping batch before batch correction")
             perfile_clean = perfile_clean.drop(columns=["batch"])
 
-        print("[DEBUG] after drop_blank_rows")
-        print("[DEBUG] perfile_clean columns:", perfile_clean.columns.tolist())
-        print("[DEBUG] has batch?", "batch" in perfile_clean.columns)
-        print("[DEBUG] batch-like columns:", [c for c in perfile_clean.columns if "batch" in c.lower()])
-        print("[DEBUG] shape:", perfile_clean.shape)
     else:
         perfile_clean = perfile_raw.copy()
         keep_feats = None
@@ -692,14 +684,6 @@ def run_class_pipeline(
             .eq(str(cfg.blank_value).lower())
         )
 
-        print(
-            tmp.loc[
-                tmp["source_file"].str.contains("blank", case=False, na=False),
-                ["source_file", cfg.blank_col, cfg.batch_col]
-            ]
-            .drop_duplicates()
-            .sort_values("source_file")
-        )
 
         group_cols = feature_cols + ([cfg.batch_col] if cfg.batch_col in removed_feats.columns else [])
 
@@ -724,12 +708,6 @@ def run_class_pipeline(
                 "sample_blank_ratio": ratio,
             })
 
-        print(
-            tmp.loc[
-                tmp["source_file"].str.contains("blank", case=False, na=False),
-                ["source_file", cfg.blank_col, cfg.batch_col]
-            ].drop_duplicates().sort_values("source_file")
-        )
 
         removed_with_stats = (
             tmp.merge(removed_feats, on=group_cols, how="inner")
@@ -766,6 +744,8 @@ def run_class_pipeline(
     # 9) Adduct pipeline
     # ------------------------------------------------------------
     def make_summary_ind_with_labels(df, *args, **kwargs):
+        kwargs.setdefault("merge_tol_mz", merge_tol_mz)
+        kwargs.setdefault("merge_tol_rt", merge_tol_rt)
         return make_summary_ind(df, *args, ion_to_label=ION_TO_LABEL, **kwargs)
 
     merged_summary, merged_edges, G = ap.run_merged(
@@ -777,6 +757,9 @@ def run_class_pipeline(
         rt_col="rt_median",
         out_dir=str(adduct_dir),
         save_graph=True,
+        save_summary=False,  # Save the class-tagged summary once below.
+        save_best_edges_excel=False,  # The best-edges CSV has the same data.
+        save_all_connections=save_all_adduct_connections,
     )
 
     merged_summary_file = adduct_dir / f"indiv_merged_summary_{class_tag}_{ts}.csv"
@@ -827,57 +810,26 @@ def run_class_pipeline(
             matches[matches["Compound identifier"].notna()],
             out_dir=str(match_dir),
             ts=f"{ts_raw}_RAW",
+            write_excel=save_cyanometdb_excel,
+            make_heatmap=save_raw_unknown_heatmap,
             min_diagnostic_ions=min_diagnostic_ions,
         )
 
         print("[INFO] Saved RAW CyanoMetDB matches.")
         # ------------------------------------------------------------
-        # CLEAN filter: keep only CyanoMetDB rows whose features survived pooled_clean
-        # ------------------------------------------------------------
-        if pooled_clean is not None and (not pooled_clean.empty):
-            key_cols = [c for c in ["merged_precmz", "rt_median"] if c in matches.columns and c in pooled_clean.columns]
+        keys = ["merged_precmz", "rt_median", "charge"]
+        quant = keys + ["ms1_auc_sum_across_files"]
 
-            if key_cols:
-                clean_keys = pooled_clean[key_cols].drop_duplicates()
-
-                matches_clean = matches.merge(
-                    clean_keys,
-                    on=key_cols,
-                    how="inner",
-                )
-                print(f"[INFO] Filtered CyanoMetDB results to CLEAN features: {len(matches)} -> {len(matches_clean)}")
-            else:
-                matches_clean = matches.copy()
-                print("[INFO] No shared key columns between matches and pooled_clean — skipping CLEAN filter.")
-        else:
-            matches_clean = matches.copy()
-            print("[INFO] pooled_clean not available — skipping CLEAN filter.")
-
-        # Add clean quant columns back onto the cleaned match table
-        if pooled_clean is not None and (not pooled_clean.empty) and ("merged_precmz" in pooled_clean.columns):
-            quant_cols = [
-                c for c in pooled_clean.columns
-                if c in {"merged_precmz", "rt_median", "ms1_auc", "ms1_auc_over_ref", "ms1_auc_batchcorr", "ms1_auc_clean", "ms1_auc_sum_across_files"}
-            ]
-            quant_cols = list(dict.fromkeys(quant_cols))
-
-            merge_keys = [c for c in ["merged_precmz", "rt_median"] if c in matches_clean.columns and c in pooled_clean.columns]
-
-            if merge_keys:
-                matches_clean = matches_clean.merge(
-                    pooled_clean[quant_cols].drop_duplicates(subset=merge_keys),
-                    on=merge_keys,
-                    how="left",
-                    suffixes=("", "_quant"),
-                )
-                print("[INFO] Merged CLEAN quant columns onto cleaned CyanoMetDB results from pooled_clean.")
-            else:
-                print("[INFO] No shared merge keys for CLEAN quant columns — skipping quant merge.")
-        else:
-            print("[INFO] pooled_clean not available — cleaned matches will not include clean quant columns.")
+        matches_clean = matches.merge(
+            pooled_clean[quant],
+            on=keys,
+            how="inner",
+            validate="many_to_one",
+            suffixes=("", "_quant"),
+        )
 
         matched_only = matches_clean[matches_clean["Compound identifier"].notna()].copy()
-        putative_novel_only = matches_clean[matches_clean["Compound identifier"].isna()].copy()
+        unannotated_all = matches_clean[matches_clean["Compound identifier"].isna()].copy()
 
         ts2 = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         out_dir_ts, paths = write_outputs(
@@ -885,11 +837,13 @@ def run_class_pipeline(
             matched_only,
             out_dir=str(match_dir),
             ts=f"{ts2}_CLEAN",
+            write_excel=save_cyanometdb_excel,
+            make_heatmap=True,
             min_diagnostic_ions=min_diagnostic_ions,
         )
-        putative_novel_out = Path(out_dir_ts) / f"putative_novel_only_{ts2}_CLEAN.csv"
-        putative_novel_only.to_csv(putative_novel_out, index=False)
-        print(f"[DONE] Saved CLEAN putative novel features: {putative_novel_out}")
+        unannotated_out = Path(out_dir_ts) / f"cyanometdb_unannotated_all_{ts2}_CLEAN.csv"
+        unannotated_all.to_csv(unannotated_out, index=False)
+        print(f"[DONE] Saved CLEAN unannotated features: {unannotated_out}")
 
         plot_matched_tiles(matched_only, out_dir_ts=out_dir_ts, ts=f"{ts2}_CLEAN")
     # flatten timestamped subfolders into base folders
@@ -1016,6 +970,9 @@ def run_pipeline_notebook(
     mz_round: int | None = None,
     intensity_min: float = 0.0,
     assume_time_unit: str = "min",
+    save_all_adduct_connections: bool = False,
+    save_cyanometdb_excel: bool = False,
+    save_raw_unknown_heatmap: bool = False,
 ):
     output_root = Path(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
@@ -1109,6 +1066,9 @@ def run_pipeline_notebook(
                     do_blank_filter=do_blank_filter,
                     do_batch_correct=do_batch_correct,
                     tol_da=tol_da,
+                    save_all_adduct_connections=save_all_adduct_connections,
+                    save_cyanometdb_excel=save_cyanometdb_excel,
+                    save_raw_unknown_heatmap=save_raw_unknown_heatmap,
                 )
                 run_dirs.append(run_dir)
                 print(f"[INFO] finished class_tag={tag} -> {run_dir}")
@@ -1202,6 +1162,22 @@ def main():
     parser.add_argument("--min-diagnostic-ions", type=int, default=2)
 
     parser.add_argument("--fragment-tol-mz", type=float, default=None)
+    parser.add_argument(
+        "--save-all-adduct-connections",
+        action="store_true",
+        help="Also export all candidate adduct connections for auditing.",
+    )
+
+    parser.add_argument(
+        "--save-cyanometdb-excel",
+        action="store_true",
+        help="Also export RAW and CLEAN CyanoMetDB Excel workbooks.",
+    )
+    parser.add_argument(
+        "--save-raw-unknown-heatmap",
+        action="store_true",
+        help="Also save the RAW unknown-feature heatmap (CLEAN remains enabled).",
+    )
 
     args = parser.parse_args()
 
@@ -1263,6 +1239,9 @@ def main():
             merge_tol_rt=args.merge_tol_rt,
             min_diagnostic_ions=args.min_diagnostic_ions,
             fragment_tol_mz=args.fragment_tol_mz,
+            save_all_adduct_connections=args.save_all_adduct_connections,
+            save_cyanometdb_excel=args.save_cyanometdb_excel,
+            save_raw_unknown_heatmap=args.save_raw_unknown_heatmap,
         )
 
 if __name__ == "__main__":
