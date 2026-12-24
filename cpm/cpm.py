@@ -91,9 +91,9 @@ ION_TO_LABEL = {
     140.1066: "AR Choi 140.1066",
     334.0838: "AR Cl-Hpla-Tyr-CO 334.0838",
     300.1232: "AR Hpla-Tyr-CO 300.1232",
-    284.1268: "AR Hlpa-Phe-CO 284.1268",
-    250.1440: "AR Hlpa-Leu-CO 250.1440",
-    221.1646: "AR Hlpa-Leu 221.1646",
+    284.1268: "AR Hpla-Phe-CO 284.1268",
+    250.1440: "AR Hpla-Leu-CO 250.1440",
+    221.1646: "AR Hpla-Leu 221.1646",
     281.1914: "AR Agma 281.1914",
     314.2199: "AR OH-Choi-Agma 314.2199",
 
