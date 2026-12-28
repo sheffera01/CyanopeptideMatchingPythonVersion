@@ -205,11 +205,91 @@ The analytical workflow used for the manuscript was run on Linux. The macOS and 
 
 ## Help function in CPM
 
-To display all available command-line arguments:
+To display all available command-line arguments and usage information, run:
 
 ```bash
 cpm --help
 ```
+
+<details>
+<summary>Click to expand CPM command-line help</summary>
+
+```text
+usage: cpm [-h] --class-tag {AB,MC,AR,MP,MG,ALL}
+           [--input-dir INPUT_DIR] [--files [FILES ...]]
+           [--pattern PATTERN] [--metadata METADATA]
+           [--CyanoMetDBLibrary CYANOMETDBLIBRARY]
+           [--ms1-points-file MS1_POINTS_FILE]
+           [--output-root OUTPUT_ROOT] [--tol TOL]
+           [--polarity POLARITY] [--rt-min RT_MIN]
+           [--rt-max RT_MAX] [--ref-rt-min REF_RT_MIN]
+           [--ref-rt-max REF_RT_MAX] [--ref-mz REF_MZ]
+           [--ref-tol REF_TOL] [--blank-filter]
+           [--batch-correct] [--tol-da TOL_DA]
+           [--extract-ms1] [--mz-round MZ_ROUND]
+           [--intensity-min INTENSITY_MIN]
+           [--assume-time-unit ASSUME_TIME_UNIT]
+           [--merge-tol-mz MERGE_TOL_MZ]
+           [--merge-tol-rt MERGE_TOL_RT]
+           [--min-diagnostic-ions MIN_DIAGNOSTIC_IONS]
+           [--fragment-tol-mz FRAGMENT_TOL_MZ]
+           [--save-all-adduct-connections]
+           [--save-cyanometdb-excel]
+           [--save-raw-unknown-heatmap]
+
+Cyanopeptide pipeline CLI
+
+options:
+  -h, --help
+                        show this help message and exit
+  --class-tag {AB,MC,AR,MP,MG,ALL}
+                        Which class to run
+  --input-dir INPUT_DIR
+                        Directory containing mzML files
+  --files [FILES ...]
+                        Explicit list of mzML files
+  --pattern PATTERN
+                        Glob pattern for mzML discovery inside --input-dir
+  --metadata METADATA
+  --CyanoMetDBLibrary CYANOMETDBLIBRARY
+                        CyanoMetDB library Excel file
+                        (default: bundled CyanoMetDB_Version03.xlsx)
+  --ms1-points-file MS1_POINTS_FILE
+  --output-root OUTPUT_ROOT
+  --tol TOL
+  --polarity POLARITY
+  --rt-min RT_MIN
+  --rt-max RT_MAX
+  --ref-rt-min REF_RT_MIN
+  --ref-rt-max REF_RT_MAX
+  --ref-mz REF_MZ
+  --ref-tol REF_TOL
+  --blank-filter
+  --batch-correct
+  --tol-da TOL_DA
+  --extract-ms1
+  --mz-round MZ_ROUND
+  --intensity-min INTENSITY_MIN
+  --assume-time-unit ASSUME_TIME_UNIT
+  --merge-tol-mz MERGE_TOL_MZ
+  --merge-tol-rt MERGE_TOL_RT
+  --min-diagnostic-ions MIN_DIAGNOSTIC_IONS
+  --fragment-tol-mz FRAGMENT_TOL_MZ
+  --save-all-adduct-connections
+                        Also export all candidate adduct connections
+                        for auditing.
+  --save-cyanometdb-excel
+                        Also export RAW and CLEAN CyanoMetDB Excel
+                        workbooks.
+  --save-raw-unknown-heatmap
+                        Also save the RAW unknown-feature heatmap
+                        (CLEAN remains enabled).
+```
+
+</details>
+
+Default analytical parameter values and additional customization
+instructions are provided below.
 
 ## Metadata file
 
@@ -359,11 +439,11 @@ Source-code modifications require the modified package to be used or reinstalled
 
 ## Interpretation of CPM results
 
-CPM provides diagnostic-ion-guided screening, consolidated precursor features, database-assisted putative annotations, and relative MS1 abundance estimates.
+CPM provides diagnostic-ion-guided suspect screening, consolidated precursor features, database-assisted putative annotations, and relative MS1 abundance estimates.
 
 Consolidated precursor features do not necessarily represent distinct chemical structures. Multiple CyanoMetDB candidates may be associated with a single feature, and unannotated features should not be interpreted as confirmed novel compounds.
 
-Additional structural characterization may be required to establish compound identities.
+Additional structural characterization are required to establish compound identities.
 
 ## Manuscript reproducibility
 
