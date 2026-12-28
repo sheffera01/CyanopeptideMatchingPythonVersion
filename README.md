@@ -201,7 +201,7 @@ Blank filtering and batch correction are optional.
 
 </details>
 
-The analytical workflow used for the manuscript was run on Linux. Windows installation was validated. The macOS installation instructions have not been independently validated.
+The analytical workflow used for the manuscript was run on Linux. Windows installation and execution was validated. The macOS installation instructions have not been independently validated.
 
 ## Help function in CPM
 
