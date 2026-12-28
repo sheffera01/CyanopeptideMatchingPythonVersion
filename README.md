@@ -1,149 +1,379 @@
 # CyanoPeptideMatching (CPM) Python Version
 
-This project provides a comprehensive analytical workflow for analyzing LC-MS/MS mass spectrometry fies (mzML format) for the rapid identification and classification of cyanobacterial secondary metabolites. CPM utilizes diagnostic-ion-guided MS/MS querying for specific cyanopeptide classes, precursor-level MS1 consolidation, adduct-feature relationship mapping, and database-assisted matching to CyanoMetDB. The workflow employs the MassQL query language to perform flexible, reproducible searches across MS2 spectra based on class-specific diagnostic ions, mass tolerances, and retention time windows. CPM supports relative trend analysis by extracting MS1 chromatographic signal directly from the user-provided LC-MS/MS datasets within the  workflow. Extracted ion chromatograms (EICs) are generated for matched precursor features, and area under the curve (AUC) values are computed to provide relative abundance estimates. A user-defined reference compound enables normalization of MS1 AUC values across samples, facilitating relative comparison of feature abundances while maintaining a streamlined analysis pipeline.
+This project provides a comprehensive analytical workflow for analyzing LC-MS/MS mass spectrometry files (mzML format) for the rapid screening, putative identification, and classification of cyanobacterial secondary metabolites. CPM utilizes diagnostic-ion-guided MS/MS querying for specific cyanopeptide classes, precursor-level feature consolidation, adduct-feature relationship mapping, and database-assisted matching to CyanoMetDB.
 
-*   Technologies used 
-        *   Proteowizard (converting raw mass spectrometry files to .mzML)
-        *   Python (Python 3.13)
+The workflow employs the MassQL query language to perform flexible, reproducible searches across MS/MS spectra based on class-specific diagnostic product ions, mass tolerances, and retention time windows.
 
-# **Getting Started**
-# **Linux/macOS**
-<details>
-<summary> Click to expand for information on how to set up CPM!</summary>
+CPM supports relative trend analysis by extracting MS1 chromatographic signals directly from user-provided LC-MS/MS datasets. Extracted ion chromatograms (EICs) are generated for matched precursor features, and area under the curve (AUC) values are computed to provide relative abundance estimates. A user-defined reference ion enables normalization of MS1 AUC values across samples, facilitating relative comparison of feature abundances.
 
+## Technologies used
 
-## **Open terminal**
-## Install micromamba once
-cd ~ \
-curl -Ls https://micro.mamba.pm/install.sh | bash \
-source ~/.bashrc
+- ProteoWizard (conversion of raw mass spectrometry files to mzML format)
+- Python 3.13
+- MassQL
+- CyanoMetDB
 
-## Create environment
-micromamba create -n cpm python=3.13 pip -c conda-forge -y
+## Supported cyanopeptide classes
 
-## Activate it
-micromamba activate cpm
+| Class tag | Cyanopeptide class            |
+| --------- | ----------------------------- |
+| AR        | Aeruginosins                  |
+| AB        | Anabaenopeptins               |
+| MC        | Microcystins                  |
+| MP        | Cyanopeptolins (micropeptins) |
+| MG        | Microginins                   |
+| ALL       | All five supported classes    |
 
-## Check Python version (should be 3.13.x)
-python --version
-
-## Upgrade install tools
-pip install --upgrade pip setuptools wheel
-
-## Install CPM package
-pip install --no-cache-dir --force-reinstall \
-git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package
-
-## For Future Logins
-source ~/.bashrc \
-micromamba activate cpm
-
-## For newest version pulling from GitHub:
-pip install --no-cache-dir --force-reinstall \
-git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package
-
-## To run: 
-cpm \
-  --class-tag MC \ \
-  --files /path_to_file/filename.mzML \ \
-          /path_to_file/filename2.mzML \ \
-  --metadata /path_to__metadata/metadata.csv \ \
-  --output-root /path_to_result_output/results \ \
-  --blank-filter \ \
-  --batch-correct
-
-**Use cpm --help for usage information**
-
-## Options:
---class tag: MC, AP, AB, AR, MG, or ALL \
---blank-filter: optional. Remove if not needed \
---batch-correct: optional. Remove if not needed. 
-
-</details> 
-
-# **PC**
-<details>
-<summary>Click to expand for information on how to set up CPM!</summary>
-
-
-## **Open PowerShell**
-## Install micromamba once
-1. cd $HOME
-2. Invoke-WebRequest -Uri https://micro.mamba.pm/api/micromamba/win-64/latest -OutFile micromamba.tar.bz2
-3. tar xf micromamba.tar.bz2
-4. .\Library\bin\micromamba.exe shell init -s powershell -r "$HOME\micromamba" 
-
-Close PowerShell and reopen it. 
-## Create environment
-micromamba create -n cpm python=3.13 pip -c conda-forge -y
-
-## Activate it
-micromamba activate cpm
-
-## Check Python version (should be 3.13.x)
-python --version
-
-## Upgrade install tools
-pip install --upgrade pip setuptools wheel
-
-## Install CPM package
-pip install --no-cache-dir --force-reinstall "git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package"
-
-#-----------------------------------------------------------------------------------------------
-## For Future Logins
-Open PowerShell and run:
-micromamba activate cpm
-
-## For newest version pulling from GitHub:
-pip install --no-cache-dir --force-reinstall "git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package"
-
-#-----------------------------------------------------------------------------------------------
-## To run: 
-cpm ` --class-tag MC ` --files ` "C:\path_to_file\filename.mzML" ` "C:\path_to_file\filename2.mzML" ` --metadata "C:\path_to_metadata\metadata.csv" ` --output-root "C:\path_to_output\results" ` --blank-filter ` --batch-correct \
-
-**Use cpm --help for usage information**
-
-## Options:
---class tag: MC, AP, AB, AR, MG, or ALL \
---blank-filter: optional. Remove if not needed \
---batch-correct: optional. Remove if not needed. \
-
-</details> 
-
-## Help Function in CPM
-**Use cpm --help for usage information in the CPM package!**
+# Getting Started
 
 ## Prerequisites
 
-#%pip install pandas (2.3.3) matplotlib (3.10.8) numpy (2.2.6) seaborn (0.13.2) networkx (3.4.2) massql (2025.12.10) openpyxl (3.1.5) pyteomics (4.7.5) lxml (6.0.2) \
-need to be running also in massql_env (Python 3.13.X)
+- Python 3.13 is recommended.
+- Git must be installed and accessible from the terminal.
+- LC-MS/MS data must be converted to mzML format.
+- A metadata CSV file should be provided when performing metadata-dependent processing, such as blank filtering and batch correction.
 
-## Areas for users to edit specific parameters
-Adding to ion search lists 
-*    cpm.py --> edit Ion Lists **AND** Ion label dictionary 
+Python dependencies are defined in `pyproject.toml` and are installed automatically when installing CPM. A separate MassQL environment is not required.
 
-Blank Ratio Threshold
-*    cpm.py --> blank_ratio_threshold 
+## Linux/macOS
 
-Tolerance matching to CyanoMetDB
-*    cyanometdb_match.py --> edit tol_da: float = __ **AND**
-*    cpm.py --> edit tol_da: float = 0.05, 
+\<details>
+\<summary>Click to expand for information on how to set up CPM!\</summary>
 
-Number of Diagnostic Product Ions Needed for matches
-*    cyanometdb_match.py --> "n_diagnostic"] >= 2 
+### Install micromamba
 
-Adduct additions
-*    adduct_finder.py --> add into default_deltas 
+Open a terminal and run:
 
-Adjusting merged summary
-*    summary_builder.py --> merge_tol_mz and merge_tol_rt edit 
+```bash
+cd ~
+curl -Ls https://micro.mamba.pm/install.sh | bash
+```
 
-MS1 AUC
-*    summary_builder.py --> tol_mz and rt_pad edit 
+Restart the terminal after installation and shell initialization.
 
-MS/MS diagnostic ion tolerance fragment
-*    massql_utils.py --> tol_mz 
-  
-## Acknowledgements 
+### Create the CPM environment
 
-*    We are grateful for support from the National Institute of Environmental Health Sciences (NIEHS) of the NIH under award numbers 5P01ES028939-02 and R21ES033758 (M.J.B.) and the National Science Foundation (NSF) under award number OCE-1840715, T32 GM140223 Pharmacological Sciences Training Program (S. L. H.),  the National Institute of Health (NIH) F31 1F31ES036421-01 (L.N.H.), the National Institute of Health (NIH) F31 1F31AI186432-01 (K.L.L.) We thank the United States Geological Survey (USGS) and NOAA/GLERL for providing access to environmental metabolomics datasets used in this study. 
+```bash
+micromamba create -n cpm python=3.13 pip -c conda-forge -y
+```
+
+### Activate the environment
+
+```bash
+micromamba activate cpm
+```
+
+### Check the Python version
+
+```bash
+python --version
+```
+
+### Upgrade installation tools
+
+```bash
+python -m pip install --upgrade pip setuptools wheel
+```
+
+### Install CPM
+
+```bash
+python -m pip install --no-cache-dir \
+  "git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package"
+```
+
+### For future logins
+
+```bash
+micromamba activate cpm
+```
+
+### Update CPM from GitHub
+
+```bash
+python -m pip install --no-cache-dir --force-reinstall \
+  "git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package"
+```
+
+### Run CPM
+
+```bash
+cpm \
+  --class-tag MC \
+  --files /path/to/filename1.mzML \
+          /path/to/filename2.mzML \
+  --metadata /path/to/metadata.csv \
+  --output-root /path/to/results \
+  --blank-filter \
+  --batch-correct
+```
+
+Alternatively, analyze mzML files within a directory:
+
+```bash
+cpm \
+  --class-tag ALL \
+  --input-dir /path/to/mzml \
+  --metadata /path/to/metadata.csv \
+  --output-root /path/to/results \
+  --blank-filter \
+  --batch-correct
+```
+
+Blank filtering and batch correction are optional.
+
+\</details>
+
+## Windows
+
+\<details>
+\<summary>Click to expand for information on how to set up CPM!\</summary>
+
+### Install micromamba
+
+Open PowerShell and run:
+
+```powershell
+cd $HOME
+Invoke-WebRequest -Uri https://micro.mamba.pm/api/micromamba/win-64/latest -OutFile micromamba.tar.bz2
+tar xf micromamba.tar.bz2
+.\Library\bin\micromamba.exe shell init -s powershell -r "$HOME\micromamba"
+```
+
+Close PowerShell and reopen it.
+
+### Create the CPM environment
+
+```powershell
+micromamba create -n cpm python=3.13 pip -c conda-forge -y
+```
+
+### Activate the environment
+
+```powershell
+micromamba activate cpm
+```
+
+### Check the Python version
+
+```powershell
+python --version
+```
+
+### Upgrade installation tools
+
+```powershell
+python -m pip install --upgrade pip setuptools wheel
+```
+
+### Install CPM
+
+```powershell
+python -m pip install --no-cache-dir "git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package"
+```
+
+### For future logins
+
+```powershell
+micromamba activate cpm
+```
+
+### Update CPM from GitHub
+
+```powershell
+python -m pip install --no-cache-dir --force-reinstall "git+https://github.com/sheffera01/CyanopeptideMatchingPythonVersion.git@package"
+```
+
+### Run CPM
+
+```powershell
+cpm `
+  --class-tag MC `
+  --files "C:\path\to\filename1.mzML" `
+          "C:\path\to\filename2.mzML" `
+  --metadata "C:\path\to\metadata.csv" `
+  --output-root "C:\path\to\results" `
+  --blank-filter `
+  --batch-correct
+```
+
+Blank filtering and batch correction are optional.
+
+\</details>
+
+The analytical workflow used for the manuscript was run on Linux. The macOS and Windows installation instructions have not been independently validated.
+
+## Help function in CPM
+
+To display all available command-line arguments:
+
+```bash
+cpm --help
+```
+
+## Metadata file
+
+An example metadata file is provided in the repository: [CPM example metadata](CPM%20example%20metadata%20-%20Sheet1.csv).
+
+The metadata CSV includes the following columns:
+
+| Column        | Description                                 |
+| ------------- | ------------------------------------------- |
+| `filename`    | mzML filename, including the file extension |
+| `sample_type` | Sample classification (`sample` or `blank`) |
+| `batch`       | Analytical batch identifier                 |
+
+Example:
+
+```csv
+filename,sample_type,batch
+sample_01.mzML,sample,1
+sample_02.mzML,sample,1
+sample_03.mzML,sample,1
+blank_01.mzML,blank,1
+sample_04.mzML,sample,2
+```
+
+Filenames should correspond to the mzML files supplied to CPM.
+
+## CyanoMetDB library
+
+CPM uses the bundled `CyanoMetDB_Version03.xlsx` library by default.
+
+An alternative compatible library can be supplied using:
+
+```bash
+--CyanoMetDBLibrary /path/to/CyanoMetDB.xlsx
+```
+
+## Customizing CPM analytical parameters
+
+The following parameters can be adjusted directly through the command-line interface without modifying Python source code.
+
+### Diagnostic product ion searching, feature consolidation, and database matching
+
+| Parameter                              | Command-line argument   | Default          |
+| -------------------------------------- | ----------------------- | ---------------- |
+| General m/z tolerance                  | `--tol`                 | 0.01 Da          |
+| MS/MS diagnostic product ion tolerance | `--fragment-tol-mz`     | Value of `--tol` |
+| CyanoMetDB matching tolerance          | `--tol-da`              | 0.05 Da          |
+| Minimum diagnostic product ion flags   | `--min-diagnostic-ions` | 2                |
+| Precursor m/z consolidation tolerance  | `--merge-tol-mz`        | 0.01 Da          |
+| Retention time consolidation tolerance | `--merge-tol-rt`        | 0.2 min          |
+| Minimum retention time                 | `--rt-min`              | 2.0 min          |
+| Maximum retention time                 | `--rt-max`              | 25.0 min         |
+| Ionization polarity                    | `--polarity`            | POSITIVE         |
+
+Example:
+
+```bash
+cpm \
+  --class-tag MC \
+  --input-dir /path/to/mzml \
+  --output-root /path/to/results \
+  --tol 0.01 \
+  --fragment-tol-mz 0.005 \
+  --tol-da 0.05 \
+  --merge-tol-mz 0.01 \
+  --merge-tol-rt 0.2 \
+  --min-diagnostic-ions 2
+```
+
+The `--fragment-tol-mz` argument allows the MS/MS diagnostic product ion tolerance to be adjusted independently of the MS1 AUC integration m/z tolerance. If omitted, the value of `--tol` is used.
+
+### MS1 extraction and quantification
+
+| Parameter                            | Command-line argument | Default  |
+| ------------------------------------ | --------------------- | -------- |
+| MS1 AUC integration m/z tolerance    | `--tol`               | 0.01 Da  |
+| Minimum MS1 extraction intensity     | `--intensity-min`     | 0.0      |
+| MS1 m/z rounding                     | `--mz-round`          | None     |
+| Assumed retention time unit          | `--assume-time-unit`  | min      |
+| Previously extracted MS1 points file | `--ms1-points-file`   | None     |
+| Explicit MS1 extraction flag         | `--extract-ms1`       | Disabled |
+
+### Reference ion normalization
+
+| Parameter                            | Command-line argument | Default |
+| ------------------------------------ | --------------------- | ------- |
+| Reference ion m/z                    | `--ref-mz`            | None    |
+| Reference ion m/z tolerance          | `--ref-tol`           | 0.01 Da |
+| Reference ion minimum retention time | `--ref-rt-min`        | None    |
+| Reference ion maximum retention time | `--ref-rt-max`        | None    |
+
+Reference ion parameters should be selected based on the analytical dataset. Reference ion normalization is used for relative abundance comparisons and does not perform retention time alignment.
+
+### Quality control
+
+| Parameter        | Command-line argument | Default  |
+| ---------------- | --------------------- | -------- |
+| Blank filtering  | `--blank-filter`      | Disabled |
+| Batch correction | `--batch-correct`     | Disabled |
+
+### Optional output files
+
+| Command-line argument           | Description                                                           |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `--save-all-adduct-connections` | Export all candidate adduct connections for auditing                  |
+| `--save-cyanometdb-excel`       | Export RAW and CLEAN CyanoMetDB Excel workbooks                       |
+| `--save-raw-unknown-heatmap`    | Save the RAW unknown-feature heatmap in addition to the CLEAN heatmap |
+
+## Advanced source-code customization
+
+The following modifications require editing the CPM source code.
+
+### Adding diagnostic product ions
+
+In `cpm/cpm.py`:
+
+- Edit the class-specific `IONS` list in `CLASS_CONFIGS`.
+- Add the corresponding diagnostic ion label to `ION_TO_LABEL`.
+
+Both definitions must be updated.
+
+### Blank ratio threshold
+
+In `cpm/cpm.py`, edit:
+
+```python
+blank_ratio_thresh=3.0
+```
+
+The default threshold retains features with a sample-to-blank ratio of at least 3x when the blank statistic is positive.
+
+### Adduct additions
+
+In `cpm/adduct_finder.py`, edit the `DEFAULT_DELTAS` dictionary to add or modify adduct mass differences.
+
+### MS1 AUC retention time padding
+
+In `cpm/cpm.py`, edit:
+
+```python
+rt_pad=0.25
+```
+
+The default retention time padding is 0.25 min on either side of the feature retention time range.
+
+Source-code modifications require the modified package to be used or reinstalled before running CPM. Command-line parameter adjustments do not require source-code modification or reinstallation.
+
+## Interpretation of CPM results
+
+CPM provides diagnostic-ion-guided screening, consolidated precursor features, database-assisted putative annotations, and relative MS1 abundance estimates.
+
+Consolidated precursor features do not necessarily represent distinct chemical structures. Multiple CyanoMetDB candidates may be associated with a single feature, and unannotated features should not be interpreted as confirmed novel compounds.
+
+Additional structural characterization may be required to establish compound identities.
+
+## Manuscript reproducibility
+
+Analysis scripts, numerical results, and reproducibility instructions associated with the manuscript's parameter sensitivity analysis and GNPS comparison are available in a separate repository:
+
+[CPM-Manuscript](https://github.com/ShermanLab-UM/CPM-Manuscript)
+
+The manuscript repository also documents the software environment used for these analyses.
+
+## Acknowledgements
+
+We are grateful for support from the National Institute of Environmental Health Sciences (NIEHS) of the NIH under award numbers 5P01ES028939-02 and R21ES033758 (M.J.B.) and the National Science Foundation (NSF) under award number OCE-1840715, T32 GM140223 Pharmacological Sciences Training Program (S. L. H.), the National Institute of Health (NIH) F31 1F31ES036421-01 (L.N.H.), the National Institute of Health (NIH) F31 1F31AI186432-01 (K.L.L.) We thank the United States Geological Survey (USGS) and NOAA/GLERL for providing access to environmental metabolomics datasets used in this study.
+
