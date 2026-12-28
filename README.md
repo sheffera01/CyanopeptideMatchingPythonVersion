@@ -1,6 +1,6 @@
 # CyanoPeptideMatching (CPM) Python Version
 
-This project provides a comprehensive analytical workflow for analyzing LC-MS/MS mass spectrometry files (mzML format) for the rapid screening, putative identification, and classification of cyanobacterial secondary metabolites. CPM utilizes diagnostic-ion-guided MS/MS querying for specific cyanopeptide classes, precursor-level feature consolidation, adduct-feature relationship mapping, and database-assisted matching to CyanoMetDB.
+This project provides an analytical workflow for analyzing LC-MS/MS mass spectrometry files (mzML format) for the rapid screening, putative identification, and classification of cyanobacterial secondary metabolites. CPM utilizes diagnostic-ion-guided MS/MS querying for specific cyanopeptide classes, precursor-level feature consolidation, adduct-feature relationship mapping, and database-assisted matching to CyanoMetDB.
 
 The workflow employs the MassQL query language to perform flexible, reproducible searches across MS/MS spectra based on class-specific diagnostic product ions, mass tolerances, and retention time windows.
 
@@ -37,8 +37,8 @@ Python dependencies are defined in `pyproject.toml` and are installed automatica
 
 ## Linux/macOS
 
-\<details>
-\<summary>Click to expand for information on how to set up CPM!\</summary>
+<details>
+<summary>Click to expand for information on how to set up CPM!</summary>
 
 ### Install micromamba
 
@@ -122,12 +122,12 @@ cpm \
 
 Blank filtering and batch correction are optional.
 
-\</details>
+</details>
 
 ## Windows
 
-\<details>
-\<summary>Click to expand for information on how to set up CPM!\</summary>
+<details>
+<summary>Click to expand for information on how to set up CPM!</summary>
 
 ### Install micromamba
 
@@ -199,7 +199,7 @@ cpm `
 
 Blank filtering and batch correction are optional.
 
-\</details>
+</details>
 
 The analytical workflow used for the manuscript was run on Linux. The macOS and Windows installation instructions have not been independently validated.
 
@@ -376,4 +376,3 @@ The manuscript repository also documents the software environment used for these
 ## Acknowledgements
 
 We are grateful for support from the National Institute of Environmental Health Sciences (NIEHS) of the NIH under award numbers 5P01ES028939-02 and R21ES033758 (M.J.B.) and the National Science Foundation (NSF) under award number OCE-1840715, T32 GM140223 Pharmacological Sciences Training Program (S. L. H.), the National Institute of Health (NIH) F31 1F31ES036421-01 (L.N.H.), the National Institute of Health (NIH) F31 1F31AI186432-01 (K.L.L.) We thank the United States Geological Survey (USGS) and NOAA/GLERL for providing access to environmental metabolomics datasets used in this study.
-
