@@ -314,7 +314,7 @@ blank_01.mzML,blank,1
 sample_04.mzML,sample,2
 ```
 
-Filenames should correspond to the mzML files supplied to CPM.
+Filenames need to correspond to the mzML files supplied to CPM.
 
 ## CyanoMetDB library
 
@@ -328,7 +328,7 @@ An alternative compatible library can be supplied using:
 
 ## Customizing CPM analytical parameters
 
-The following parameters can be adjusted directly through the command-line interface without modifying Python source code.
+The following parameters can be adjusted directly through the command-line interface without modifying Python source code (use cpm --help for all adjustable parameters)
 
 ### Diagnostic product ion searching, feature consolidation, and database matching
 
@@ -395,21 +395,21 @@ Reference ion parameters should be selected based on the analytical dataset. Ref
 | Command-line argument           | Description                                                           |
 | ------------------------------- | --------------------------------------------------------------------- |
 | `--save-all-adduct-connections` | Export all candidate adduct connections for auditing                  |
-| `--save-cyanometdb-excel`       | Export RAW and CLEAN CyanoMetDB Excel workbooks                       |
+| `--save-cyanometdb-excel`       | Export RAW and CLEAN CyanoMetDB Excel workbooks (csv is always saved)                      |
 | `--save-raw-unknown-heatmap`    | Save the RAW unknown-feature heatmap in addition to the CLEAN heatmap |
 
-## Advanced source-code customization
+## Advanced source-code customization for modification of CPM. 
 
 The following modifications require editing the CPM source code.
 
-### Adding diagnostic product ions
+### Adding more diagnostic product ions
 
 In `cpm/cpm.py`:
 
 - Edit the class-specific `IONS` list in `CLASS_CONFIGS`.
 - Add the corresponding diagnostic ion label to `ION_TO_LABEL`.
 
-Both definitions must be updated.
+Both definitions MUST be updated.
 
 ### Blank ratio threshold
 
@@ -435,7 +435,7 @@ rt_pad=0.25
 
 The default retention time padding is 0.25 min on either side of the feature retention time range.
 
-Source-code modifications require the modified package to be used or reinstalled before running CPM. Command-line parameter adjustments do not require source-code modification or reinstallation.
+Source-code modifications require the modified package to be used or reinstalled before running CPM. Command-line parameter adjustments DO NOT require source-code modification or reinstallation.
 
 ## Interpretation of CPM results
 
